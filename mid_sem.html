@@ -1,0 +1,428 @@
+
+{% extends "shared/layout.html" %}
+{% block body %}
+
+{% load static %}
+
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="stylesheet" href="{% static 'css/coursel.css' %}">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="{% static 'js/pdf_virtualizer.js' %}"></script>
+
+<canvas id="space"></canvas>
+
+<style>
+    .panel {
+        max-width: 800px;
+        margin: 0 auto; 
+    }
+    #subjectMenu {
+        max-height: none;
+    }
+</style>
+
+{% include "shared/pdf_toolbar_style.html" %}
+
+<div class="panel">
+    <h1 class="text-white mb-2">Welcome to eNIT</h1>
+
+    <hr>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb justify-content-start">
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="/">Home</a>
+            </li>
+
+            <li class="breadcrumb-divider"></li>
+
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'year' year=year %}">
+                    {{ year_name }}
+                </a>
+            </li>
+
+            <li class="breadcrumb-divider"></li>
+
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'semester' year=year semester=semester %}">
+                    {{ semester_name }}
+                </a>
+            </li>
+
+            <li class="breadcrumb-divider"></li>
+
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'subject' year=year semester=semester subject=subject %}">
+                    {{ subject }}
+                </a>
+            </li>
+
+            <li class="breadcrumb-divider"></li>
+
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'sub_details' year=year semester=semester subject=subject sub_details=sub_details%}">
+                    {{ sub_details }}
+                </a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'nested_pyq_exam' year=year semester=semester subject=subject sub_details=sub_details exam_type='mid' %}">
+                    {{ exam_type }}
+                </a>
+            </li>
+        </ol>
+    </nav>
+
+    <div class="spacing" style="padding: 8px 0; margin-top: 10px;">
+
+        <main class="carousel-shell">
+
+            <div id="subjectMenu" class="subject-menu" aria-label="{{ exam_type }} subjects">
+                <div id="pdfPanel" hidden>
+                <header class="toolbar">
+                    <h1 id="pdfTitle"></h1>
+
+                    <div class="toolbar-actions">
+<div class="toolbar-group navigation-controls">
+<button id="previousPdf" class="control" type="button" aria-label="Previous PDF">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m15 18-6-6 6-6"></path>
+                            </svg>
+                        </button>
+<button id="nextPdf" class="control" type="button" aria-label="Next PDF">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="m9 18 6-6-6-6"></path>
+                            </svg>
+                        </button>
+<span id="pdfPosition" class="slide-count" aria-live="polite"></span>
+<span id="pageCount" class="slide-count" aria-live="polite"></span>
+</div>
+<div class="toolbar-group document-controls">
+<button id="zoomOut" class="control" type="button" aria-label="Zoom out">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 12h14"></path>
+                            </svg>
+                        </button>
+<span id="zoomLabel" class="zoom-label">80%</span>
+<button id="zoomIn" class="control" type="button" aria-label="Zoom in">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 5v14M5 12h14"></path>
+                            </svg>
+                        </button>
+<a id="downloadPdf" class="control download-link" href="#" download
+                            aria-label="Download current PDF" title="Download current PDF">
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M12 3v12m0 0 4-4m-4 4-4-4M5 17v3h14v-3"></path>
+                            </svg>
+                        </a>
+</div>
+</div>
+</header>
+
+                <section id="slideViewer" class="slide-viewer" aria-label="PDF viewer"></section>
+            </div>
+
+        </main>
+    </div>
+</div>
+
+{{ subject_pdfs|json_script:"subject-pdfs-data" }}
+
+<script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+
+    // ==========================================
+    // PDF CONFIGURATION
+    // ==========================================
+
+    /*
+    {% comment %}
+    {% block pdf_configuration %}
+    {% if semester == 1 %}
+    const PDF_FOLDER = new URL("{% static 'storage/pyqs/midsem/odd/' %}", window.location.origin);
+    const SUBJECT_PDFS = {
+        "MAC01": ["2025_MAC01_ODD.pdf", "2024_MAC01_ODD.pdf", "2023_MAC01_ODD.pdf", "2022_MAC01_ODD.pdf"],
+        "XECO1": ["2026_XEC01_ODD.pdf", "2025_XECO1_ODD.pdf", "2023_XECO1_ODD.pdf", "2022_XECO1_ODD.pdf"],
+        "CSC01": ["2026_CSC01_ODD.pdf", "2025_CSC01_ODD.pdf", "2024_CSC01_ODD.pdf", "2023_CSC01_ODD.pdf", "2022_CSC01_ODD.pdf"],
+        "PHC01": ["2025_PHC01_ODD.pdf", "2022_PHC01_ODD.pdf"],
+        "CYC01": ["2026_CYC01_ODD.pdf", "2025_CYC01_ODD.pdf", "2024_CYC01_ODD.pdf", "2022_CYC01_ODD.pdf"],
+        "XEC02": ["2026_XEC02_ODD.pdf", "2025_XEC02_ODD.pdf"],
+        "HSC01": ["2025_HSC01_ODD.pdf"],
+        "ESC01": ["2026_ESC01_ODD.pdf", "2025_ESC01_ODD.pdf", "2024_ESC01_ODD.pdf", "2022_ESC01_ODD.pdf"],
+    };
+    {% else %}
+    const PDF_FOLDER = new URL("{% static 'storage/pyqs/midsem/even/' %}", window.location.origin);
+    const SUBJECT_PDFS = {
+        "MAC02": ["2025_MAC02_EVEN.pdf", "2024_MAC02_EVEN.pdf", "2023_MAC02_EVEN.pdf", "2021_MAC02_EVEN.pdf"],
+        "CSC02": ["2025_CSC02_EVEN.pdf", "2024_CSC02_EVEN.pdf", "2023_CSC02_EVEN.pdf"],
+        "PHC01": ["2025_PHC01_EVEN.pdf", "2024_PHC01_EVEN.pdf", "2021_PHC01_EVEN.pdf"],
+        "CYC01": ["2025_CYC01_EVEN.pdf", "2024_CYC01_EVEN.pdf", "2023_CYC01_EVEN.pdf", "2021_CYC01_EVEN.pdf"],
+        "XEC02": ["2024_XEC02_EVEN.pdf", "2023_XEC02_EVEN.pdf"],
+        "HSC01": ["2025_HSC01_EVEN.pdf", "2024_HSC01_EVEN.pdf"],
+        "ESC01": ["2025_ESC01_EVEN.pdf", "2024_ESC01_EVEN.pdf", "2021_ESC01_EVEN.pdf"],
+    };
+    {% endif %}
+    {% endblock %}
+    {% endcomment %}
+    */
+
+    const PDF_FOLDER = new URL(
+        "{{ pdf_folder_url|escapejs }}",
+        window.location.origin
+    );
+    const SUBJECT_PDFS = JSON.parse(    
+        document.getElementById("subject-pdfs-data").textContent
+    );
+
+    const subjects = Object.entries(SUBJECT_PDFS).map(function ([name, fileNames]) {
+        const subjectFolder = new URL(`${encodeURIComponent(name)}/`, PDF_FOLDER);
+
+        return {
+            name: name,
+            pdfs: fileNames.map(function (fileName) {
+                const pdfUrl = new URL(encodeURIComponent(fileName), subjectFolder);
+                pdfUrl.searchParams.set("subject", name);
+
+                return {
+                    fileName: fileName,
+                    url: pdfUrl.href,
+                    documentPromise: null
+                };
+            }),
+            currentPdfIndex: 0,
+            button: null
+        };
+    });
+
+
+    // ==========================================
+    // ELEMENT REFERENCES
+    // ==========================================
+
+    const viewer = document.getElementById("slideViewer");
+    const subjectMenu = document.getElementById("subjectMenu");
+    const pdfPanel = document.getElementById("pdfPanel");
+    const pdfPosition = document.getElementById("pdfPosition");
+    const pageCount = document.getElementById("pageCount");
+    const zoomLabel = document.getElementById("zoomLabel");
+    const downloadLink = document.getElementById("downloadPdf");
+    const pdfTitle = document.getElementById("pdfTitle");
+    const previousPdfButton = document.getElementById("previousPdf");
+    const nextPdfButton = document.getElementById("nextPdf");
+    const zoomOutButton = document.getElementById("zoomOut");
+    const zoomInButton = document.getElementById("zoomIn");
+
+
+    // ==========================================
+    // VIEWER STATE
+    // ==========================================
+
+    let activeSubject = null;
+    let zoom = 0.8;
+
+    let renderId = 0;
+    let activeRenderTask = null;
+
+
+    // ==========================================
+    // RENDER PDF
+    // ==========================================
+
+    async function renderPdf(subject) {
+        const thisRenderId = ++renderId;
+        const pdfFile = subject.pdfs[subject.currentPdfIndex];
+
+        if (activeRenderTask) {
+            activeRenderTask.cancel();
+            activeRenderTask = null;
+        }
+
+        viewer.replaceChildren();
+        viewer.textContent = "Loading PDF...";
+        pdfPanel.hidden = false;
+        pdfTitle.textContent = pdfFile.fileName;
+        pdfPosition.textContent = `${subject.currentPdfIndex + 1} / ${subject.pdfs.length}`;
+        pageCount.textContent = "";
+        zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+        downloadLink.href = pdfFile.url;
+        downloadLink.download = pdfFile.fileName;
+        previousPdfButton.disabled = subject.currentPdfIndex === 0;
+        nextPdfButton.disabled = subject.currentPdfIndex === subject.pdfs.length - 1;
+        zoomOutButton.disabled = zoom <= 0.5;
+        zoomInButton.disabled = zoom >= 2.5;
+
+        try {
+            if (!pdfFile.documentPromise) {
+                pdfFile.documentPromise = pdfjsLib.getDocument({
+                    url: pdfFile.url
+                }).promise;
+            }
+
+            const pdf = await pdfFile.documentPromise;
+
+            if (thisRenderId !== renderId) return;
+
+            pageCount.textContent = `${pdf.numPages} pages`;
+
+            const scrollArea = document.createElement("div");
+            scrollArea.className = "pdf-scroll";
+            viewer.replaceChildren(scrollArea);
+
+            activeRenderTask = window.renderPdfPagesOnDemand(
+                pdf,
+                scrollArea,
+                function (page) {
+                    return page.getViewport({ scale: zoom });
+                },
+                function () {
+                    return thisRenderId === renderId;
+                }
+            );
+        } catch (error) {
+            if (thisRenderId !== renderId) return;
+            if (error.name === "RenderingCancelledException") return;
+
+            console.error(`Unable to render ${pdfFile.fileName}:`, error);
+            pdfFile.documentPromise = null;
+            viewer.textContent = `Could not open ${pdfFile.fileName}. Check that it exists in the subject folder.`;
+        }
+    }
+
+    function toggleSubject(subject) {
+        if (activeSubject === subject) {
+            renderId++;
+            if (activeRenderTask) {
+                activeRenderTask.cancel();
+                activeRenderTask = null;
+            }
+
+            activeSubject = null;
+            subject.button.setAttribute("aria-expanded", "false");
+            pdfPanel.hidden = true;
+            viewer.replaceChildren();
+            downloadLink.removeAttribute("href");
+            return;
+        }
+
+        subjects.forEach(function (item) {
+            item.button.setAttribute("aria-expanded", "false");
+        });
+
+        activeSubject = subject;
+        subject.container.appendChild(pdfPanel);
+        pdfPanel.hidden = false;
+        subject.button.setAttribute("aria-expanded", "true");
+        renderPdf(subject);
+    }
+
+    function movePdf(offset) {
+        if (!activeSubject) return;
+
+        const nextIndex = activeSubject.currentPdfIndex + offset;
+        if (nextIndex < 0 || nextIndex >= activeSubject.pdfs.length) return;
+
+        activeSubject.currentPdfIndex = nextIndex;
+        renderPdf(activeSubject);
+    }
+
+    function populateSubjectMenu() {
+        if (subjects.length === 0) {
+            subjectMenu.textContent = "No PDFs available for this subject.";
+            return;
+        }
+
+        subjects.forEach(function (subject) {
+            const container = document.createElement("div");
+            container.className = "subject-item";
+
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "year-row subject-toggle";
+            button.setAttribute("aria-expanded", "false");
+            button.setAttribute("aria-controls", "pdfPanel");
+
+            const title = document.createElement("span");
+            title.className = "year-title";
+            title.textContent = subject.name;
+
+            const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            arrow.setAttribute("class", "year-arrow");
+            arrow.setAttribute("viewBox", "0 0 8 16");
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.setAttribute("focusable", "false");
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", "M2 2l4 6-4 6");
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", "currentColor");
+            path.setAttribute("stroke-width", "1.5");
+            path.setAttribute("stroke-linecap", "round");
+            path.setAttribute("stroke-linejoin", "round");
+            arrow.appendChild(path);
+
+            button.append(title, arrow);
+            button.addEventListener("click", function () {
+                toggleSubject(subject);
+            });
+
+            container.appendChild(button);
+            subject.button = button;
+            subject.container = container;
+            subjectMenu.appendChild(container);
+        });
+    }
+
+
+    // ==========================================
+    // ZOOM
+    // ==========================================
+
+    zoomOutButton.addEventListener("click", function () {
+
+        zoom = Math.max(
+            0.5,
+            Math.round((zoom - 0.1) * 10) / 10
+        );
+
+        if (activeSubject) {
+            renderPdf(activeSubject);
+        }
+
+    });
+
+
+    zoomInButton.addEventListener("click", function () {
+
+        zoom = Math.min(
+            2.5,
+            Math.round((zoom + 0.1) * 10) / 10
+        );
+
+        if (activeSubject) {
+            renderPdf(activeSubject);
+        }
+
+    });
+
+    previousPdfButton.addEventListener("click", function () {
+        movePdf(-1);
+    });
+
+    nextPdfButton.addEventListener("click", function () {
+        movePdf(1);
+    });
+
+
+    // ==========================================
+    // INITIALIZE
+    // ==========================================
+
+    populateSubjectMenu();
+
+</script>
+
+{% endblock %}
