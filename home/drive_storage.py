@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import PurePosixPath
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
@@ -105,7 +105,7 @@ def is_directory(path):
 
 
 def _storage_file(relative_path):
-    path_parts = tuple(relative_path.split("/"))
+    path_parts = tuple(unquote(relative_path).split("/"))
     if (
         not path_parts
         or path_parts[0] != "storage"
