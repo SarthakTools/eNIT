@@ -7,7 +7,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.views.decorators.http import require_GET
-
+from urllib.parse import unquote
 from . import drive_storage
 
 logger = logging.getLogger(__name__)
@@ -287,6 +287,7 @@ def subjects(request, year, semester, subject):
 
 @handle_drive_storage_errors
 def endMidSem(request, year, semester, subject, exam_type):
+    exam_type = unquote(exam_type)
     params = {
         "year_name": YEAR_NAMES[year],
         "year": year,
