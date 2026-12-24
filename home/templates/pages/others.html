@@ -1,0 +1,38 @@
+{% extends "shared/layout.html" %}
+{% block body %}
+
+{% load static %}
+
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+<canvas id="space"></canvas>
+
+<div class="panel">
+    <h1 class="text-white mb-2">Welcome to eNIT</h1>
+
+    <hr>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb justify-content-start">
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="/">Home</a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'year' year=year %}">{{ year_name }}</a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'semester' year=year semester=semester %}">{{ semester_name }}</a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'subject' year=year semester=semester subject=subject %}">{{ subject }}</a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+            <li class="breadcrumb-item active" aria-current="page">Others</li>
+        </ol>
+    </nav>
+</div>
+
+{% endblock %}

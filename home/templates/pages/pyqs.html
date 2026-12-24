@@ -1,0 +1,52 @@
+{% extends "shared/layout.html" %}
+{% block body %}
+
+{% load static %}
+
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+<canvas id="space"></canvas>
+
+<div class="panel">
+    <h1 class="text-white mb-2">Welcome to eNIT</h1>
+
+    <hr>
+
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb justify-content-start">
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="/">Home</a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="{% url 'year' year=year %}">{{ year_name }}</a>
+            </li>
+            <li class="breadcrumb-divider"></li>
+            <li class="breadcrumb-item">
+                <a class="breadcrumb-link breadcrumb-home" href="#">{{ semester_name }}</a>
+            </li>
+        </ol>
+    </nav>
+    <div class="spacing" style="padding: 8px">
+
+
+    </div>
+        <a href="{% url 'endMidSem' year=year semester=semester subject='PYQs' exam_type='Mid Semester' %}" class="year-row">
+            <span class="year-title">Mid Semester</span>
+            <svg class="year-arrow" viewBox="0 0 8 16" aria-hidden="true" focusable="false">
+                <path d="M2 2l4 6-4 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round" />
+            </svg>
+        </a>
+        <div class="spacing" style="padding: 5px"></div>
+            <a href="{% url 'endMidSem' year=year semester=semester subject='PYQs' exam_type='End Semester' %}" class="year-row">
+            <span class="year-title">End Semester</span>
+            <svg class="year-arrow" viewBox="0 0 8 16" aria-hidden="true" focusable="false">
+                <path d="M2 2l4 6-4 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                    stroke-linejoin="round" />
+            </svg>
+        </a>
+        
+</div>
+
+{% endblock %}
